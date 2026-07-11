@@ -1,0 +1,460 @@
+/* =========================================================
+   SKYLINE — Weather Dashboard
+   Glassmorphism UI over a dusk-to-horizon blue gradient.
+   All existing IDs (#search, #searchBtn, #main-div,
+   #CurrentLocation, #City-div, #day1..#day5) are preserved
+   and untouched by JS logic.
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   1. DESIGN TOKENS
+   --------------------------------------------------------- */
+:root {
+    /* Sky gradient — deep dusk indigo down to a soft horizon blue */
+    --sky-deep:   #131c3a;
+    --sky-mid:    #2c5f8a;
+    --sky-light:  #6fb1e8;
+
+    /* Accent — warm amber, standing in for sunlight against the blue */
+    --accent:        #ffd166;
+    --accent-soft:   rgba(255, 209, 102, 0.18);
+
+    /* Glass surfaces */
+    --glass-bg:      rgba(255, 255, 255, 0.10);
+    --glass-bg-soft: rgba(255, 255, 255, 0.06);
+    --glass-border:  rgba(255, 255, 255, 0.28);
+    --glass-blur:    18px;
+
+    /* Text */
+    --text-primary:   #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.72);
+    --text-muted:     rgba(255, 255, 255, 0.5);
+
+    /* Shadows */
+    --shadow-soft: 0 8px 32px rgba(9, 20, 44, 0.35);
+    --shadow-hover: 0 16px 40px rgba(9, 20, 44, 0.45);
+
+    /* Radii */
+    --radius-lg: 20px;
+    --radius-md: 16px;
+    --radius-pill: 999px;
+
+    /* Motion */
+    --transition-fast: 0.2s ease;
+    --transition-med: 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------
+   2. RESET & BASE
+   --------------------------------------------------------- */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: 'Poppins', sans-serif;
+    color: var(--text-primary);
+    background: linear-gradient(160deg, var(--sky-deep) 0%, var(--sky-mid) 55%, var(--sky-light) 100%);
+    overflow-x: hidden;
+    position: relative;
+}
+
+input, button {
+    font-family: 'Poppins', sans-serif;
+}
+
+/* ---------------------------------------------------------
+   3. AMBIENT BACKGROUND (decorative, non-interactive)
+   --------------------------------------------------------- */
+.sky-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.glow-orb {
+    position: absolute;
+    top: -10%;
+    right: -10%;
+    width: 60vmax;
+    height: 60vmax;
+    background: radial-gradient(circle, var(--accent-soft) 0%, transparent 65%);
+    border-radius: 50%;
+    animation: drift-glow 18s ease-in-out infinite alternate;
+}
+
+.cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 50%;
+    filter: blur(2px);
+}
+
+.cloud-1 { width: 260px; height: 260px; top: 10%; left: -5%;  animation: float-cloud 26s ease-in-out infinite; }
+.cloud-2 { width: 180px; height: 180px; top: 55%; right: -6%; animation: float-cloud 22s ease-in-out infinite reverse; }
+.cloud-3 { width: 140px; height: 140px; bottom: 6%; left: 15%; animation: float-cloud 30s ease-in-out infinite; }
+
+@keyframes float-cloud {
+    0%, 100% { transform: translateY(0) translateX(0); }
+    50%      { transform: translateY(-24px) translateX(18px); }
+}
+
+@keyframes drift-glow {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-6%, 6%) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glow-orb, .cloud { animation: none; }
+}
+
+/* ---------------------------------------------------------
+   4. LAYOUT SHELL
+   --------------------------------------------------------- */
+.app-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+}
+
+/* ---------------------------------------------------------
+   5. HEADER
+   --------------------------------------------------------- */
+.app-header {
+    text-align: center;
+}
+
+.eyebrow {
+    margin: 0 0 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.app-title {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* ---------------------------------------------------------
+   6. SEARCH BAR
+   --------------------------------------------------------- */
+.search-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.search-pill {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 8px 8px 20px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--shadow-soft);
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.search-pill:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-soft);
+}
+
+.search-icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
+}
+
+#search {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 4px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-size: 1rem;
+}
+
+#search::placeholder {
+    color: var(--text-muted);
+}
+
+#searchBtn {
+    flex-shrink: 0;
+    padding: 12px 26px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--sky-deep);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+
+#searchBtn:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+}
+
+#searchBtn:active {
+    transform: translateY(0) scale(0.97);
+}
+
+/* ---------------------------------------------------------
+   7. CURRENT LOCATION / CITY STRIP
+   (kept for ID compatibility; only shown when JS fills them)
+   --------------------------------------------------------- */
+#CurrentLocation,
+.city-div {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+#CurrentLocation:empty,
+.city-div:empty {
+    display: none;
+}
+
+/* ---------------------------------------------------------
+   8. MAIN WEATHER CARD
+   Styled generically so the plain h2/p markup rendered by
+   app.js (city name, temperature, wind, time) looks polished
+   without any JS/markup changes.
+   --------------------------------------------------------- */
+.weather-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 36px 32px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--shadow-soft);
+    text-align: center;
+    transition: box-shadow var(--transition-med), transform var(--transition-med);
+}
+
+.weather-card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+}
+
+/* Placeholder state before a search has been made */
+.weather-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-muted);
+}
+
+.weather-placeholder svg {
+    color: var(--text-secondary);
+}
+
+.weather-placeholder p {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+/* City name — first heading app.js injects */
+.weather-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+/* Data rows (temperature / wind / direction / time) */
+.weather-card p {
+    margin: 10px 0;
+    font-size: 1rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* Make the first data line (temperature) the visual focus */
+.weather-card p:first-of-type {
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 14px 0 4px;
+}
+
+/* ---------------------------------------------------------
+   9. FORECAST SECTION
+   --------------------------------------------------------- */
+.forecast-section {
+    width: 100%;
+}
+
+.forecast-title {
+    margin: 0 0 16px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+}
+
+.forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+}
+
+.forecast-card {
+    padding: 20px 8px;
+    background: var(--glass-bg-soft);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-md);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    box-shadow: var(--shadow-soft);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: transform var(--transition-fast), background var(--transition-fast);
+}
+
+.forecast-card:hover {
+    transform: translateY(-4px);
+    background: var(--glass-bg);
+}
+
+.forecast-day {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.forecast-icon {
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.forecast-temp {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* ---------------------------------------------------------
+   10. FADE-IN ANIMATION
+   --------------------------------------------------------- */
+.fade-in {
+    animation: fade-in-up 0.6s var(--transition-med) both;
+}
+
+.app-header.fade-in   { animation-delay: 0s; }
+.search-wrap.fade-in   { animation-delay: 0.08s; }
+.weather-card.fade-in  { animation-delay: 0.16s; }
+.forecast-section.fade-in { animation-delay: 0.24s; }
+
+@keyframes fade-in-up {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-in { animation: none; }
+}
+
+/* ---------------------------------------------------------
+   11. RESPONSIVE BREAKPOINTS
+   --------------------------------------------------------- */
+
+/* Tablet */
+@media (max-width: 768px) {
+    .app-shell {
+        padding: 36px 16px 48px;
+        gap: 22px;
+    }
+
+    .weather-card {
+        padding: 28px 22px;
+    }
+
+    .forecast-grid {
+        gap: 10px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .search-pill {
+        padding: 6px 6px 6px 16px;
+    }
+
+    #searchBtn {
+        padding: 10px 18px;
+        font-size: 0.85rem;
+    }
+
+    .weather-card p:first-of-type {
+        font-size: 2rem;
+    }
+
+    /* Forecast collapses to a 2-column wrap grid; cards keep their IDs */
+    .forecast-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .forecast-card:nth-child(5) {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: center;
+        gap: 12px;
+    }
+}
+
+/* Small mobile */
+@media (max-width: 360px) {
+    .app-title {
+        font-size: 1.75rem;
+    }
+
+    .weather-card {
+        padding: 24px 16px;
+    }
+}
